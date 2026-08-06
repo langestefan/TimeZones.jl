@@ -28,7 +28,15 @@ function reload!(cache::TimeZoneCache, compiled_dir::AbstractString=_COMPILED_DI
     empty!(cache.vtz)
 
     walk_tz_dir(compiled_dir) do name, path
-        tz, class = open(TZJFile.read, path, "r")(name)
+        # Avoid `open(f, path, "r")` as the varargs it splats cannot be statically resolved
+        io = open(path, "r")
+        tz_constructor = try
+            TZJFile.read(io)
+        finally
+            close(io)
+        end
+
+        tz, class = tz_constructor(name)
 
         if tz isa FixedTimeZone
             cache.ftz[name] = (tz, class)
