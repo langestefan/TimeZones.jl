@@ -50,8 +50,10 @@ function read_content(io::IO, version::Val{1})
 
     # Now build the time zone transitions
     tz_constructor = if tzh_timecnt == 0 || (tzh_timecnt == 1 && transition_types[1] == TIMESTAMP_MIN)
-        tzj_info = transition_types[1]
-        name -> (FixedTimeZone(name, tzj_info.utc_offset, tzj_info.dst_offset), class)
+        # Use a `let` so the capture isn't boxed by the `tzj_info` assignment below
+        let tzj_info = transition_types[1]
+            name -> (FixedTimeZone(name, tzj_info.utc_offset, tzj_info.dst_offset), class)
+        end
     else
         transitions = Transition[]
         cutoff = timestamp2datetime(cutoff_time, nothing)
